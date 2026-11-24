@@ -6,11 +6,16 @@ import { label } from './ComponentPalette'
 
 export type BlockNode = Node<{
   block: Block
+  resize?: (event: PointerEvent<HTMLButtonElement>, direction: ResizeDirection) => void
   connecting: boolean
   source?: PortRef
   onPortDown: (event: PointerEvent<HTMLDivElement>, port: PortRef) => void
   onPortKey: (port: PortRef) => void
 }, 'block'>
+
+export type ResizeDirection = 'east' | 'south' | 'southeast'
+
+const RESIZE_HANDLES: ResizeDirection[] = ['east', 'south', 'southeast']
 
 const POSITIONS = { TOP: Position.Top, RIGHT: Position.Right, BOTTOM: Position.Bottom, LEFT: Position.Left }
 
@@ -59,5 +64,9 @@ export function DiagramBlock({ data }: NodeProps<BlockNode>) {
         } : undefined}
       />
     })}
+    {data.resize && RESIZE_HANDLES.map((direction) => (
+      <button key={direction} type="button" className={`resize-handle nodrag nopan nokey ${direction}`}
+        aria-label={`Resize ${direction}`} onPointerDown={(event) => data.resize?.(event, direction)} />
+    ))}
   </div>
 }

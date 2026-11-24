@@ -309,3 +309,51 @@ h3 {
   white-space: nowrap;
   pointer-events: none;
 }
+
+.component-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 12px;
+  margin: 12px 0;
+}
+
+.component-details dd {
+  margin: 0;
+}
+
+.proportions {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.resize-handle, .resize-handle:not(:disabled):hover {
+  position: absolute;
+  z-index: 3;
+  width: 9px;
+  height: 9px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--accent);
+  touch-action: none;
+}
+
+.resize-handle.east {
+  top: 32%;
+  right: -6px;
+  cursor: ew-resize;
+}
+
+.resize-handle.south {
+  bottom: -6px;
+  left: 32%;
+  cursor: ns-resize;
+}
+
+.resize-handle.southeast {
+  bottom: -6px;
+  right: -6px;
+  cursor: nwse-resize;
+}
