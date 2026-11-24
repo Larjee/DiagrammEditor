@@ -33,6 +33,7 @@ interface Props {
   onSelect: (id: string | null) => void
   keepProportions: boolean
   onPreviewSize: (size: { width: number; height: number } | null) => void
+  onMove: (id: string, point: Point) => void
   onResize: (id: string, width: number, height: number) => void
   onAddPoint: (id: string, point: Point) => void
   onMovePoint: (id: string, index: number, point: Point) => void
@@ -57,7 +58,7 @@ function Canvas({
   onAddBlock, onConnect,
   onAddPoint, onMovePoint,
   selected, onSelect,
-  keepProportions, onPreviewSize, onResize,
+  keepProportions, onPreviewSize, onResize, onMove,
 }: Props & { diagram: Diagram }) {
   const fitOnOpen = useRef(diagram.blocks.length > 0)
   const { screenToFlowPosition } = useReactFlow()
@@ -85,6 +86,19 @@ function Canvas({
 
   function flowPoint(event: { clientX: number; clientY: number }) {
     return screenToFlowPosition({ x: event.clientX, y: event.clientY })
+  }
+
+  function startMove(event: PointerEvent<HTMLDivElement>, block: Block) {
+    if (event.button !== 0) return
+    selectComponent(block.id)
+    const start = flowPoint(event)
+    const position = (next: globalThis.PointerEvent) => {
+      const point = flowPoint(next)
+      return { x: block.x + point.x - start.x, y: block.y + point.y - start.y }
+    }
+    beginDrag(event, (next) => setBlockPreview({ ...block, ...position(next) }), (next, moved) => {
+      if (moved) onMove(block.id, position(next))
+    }, () => setBlockPreview(undefined))
   }
 
   function startResize(event: PointerEvent<HTMLButtonElement>, block: Block, direction: ResizeDirection) {
@@ -190,6 +204,7 @@ function Canvas({
       selected: selected === block.id,
       data: {
         block: { ...block, ports: [...blockPorts.values()] },
+        move: !busy && !tool ? (event) => startMove(event, block) : undefined,
         resize: selected === block.id && !busy && !tool ? (event, direction) => startResize(event, block, direction) : undefined,
         connecting,
         onPortDown: startPort,

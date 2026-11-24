@@ -168,6 +168,15 @@ h3 {
   user-select: none;
 }
 
+.diagram-block[data-movable="true"] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.diagram-block[data-movable="true"]:active {
+  cursor: grabbing;
+}
+
 .block-heading {
   display: grid;
   place-items: center;
