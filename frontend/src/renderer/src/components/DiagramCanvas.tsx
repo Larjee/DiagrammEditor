@@ -1,11 +1,14 @@
 import {
   Background, ConnectionMode, Controls, MarkerType, ReactFlow, ReactFlowProvider,
+  useReactFlow,
 } from '@xyflow/react'
 import {
   useRef,
+  useEffect,
 } from 'react'
 import type {
   Diagram,
+  Point,
 } from '../api/types'
 import {
   DiagramBlock, handleId, type BlockNode,
@@ -17,6 +20,11 @@ const edgeTypes = { connector: DiagramConnector }
 
 interface Props {
   diagram: Diagram | null
+  busy: boolean
+  onZoom: (percent: number) => void
+  tool: { kind: 'block' | 'connector'; type: string } | null
+  onCancelTool: () => void
+  onAddBlock: (type: string, point: Point) => void
 }
 
 export function DiagramCanvas(props: Props) {
@@ -29,12 +37,28 @@ export function DiagramCanvas(props: Props) {
 
 function Canvas({
   diagram,
+  busy,
+  onZoom,
+  tool, onCancelTool,
+  onAddBlock,
 }: Props & { diagram: Diagram }) {
   const fitOnOpen = useRef(diagram.blocks.length > 0)
+  const { screenToFlowPosition } = useReactFlow()
+
+  useEffect(() => {
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      if (tool) onCancelTool()
+    }
+    window.addEventListener('keydown', cancel)
+    return () => window.removeEventListener('keydown', cancel)
+  }, [tool, onCancelTool])
 
 
 
-
+  function flowPoint(event: { clientX: number; clientY: number }) {
+    return screenToFlowPosition({ x: event.clientX, y: event.clientY })
+  }
 
 
 
@@ -71,10 +95,32 @@ function Canvas({
 
 
   return <main className="canvas"
+    data-placing={tool?.kind === 'block'}
+    onDragOver={(event) => {
+      if (!busy && event.dataTransfer.types.includes('application/x-diagram-block')) {
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'copy'
+      }
+    }}
+    onDrop={(event) => {
+      const type = event.dataTransfer.getData('application/x-diagram-block')
+      if (busy || tool?.kind !== 'block' || tool.type !== type) return
+      event.preventDefault()
+      onCancelTool()
+      onAddBlock(type, flowPoint(event))
+    }}
   >
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
       nodesDraggable={false} nodesConnectable={false} connectionMode={ConnectionMode.Loose}
       deleteKeyCode={null} fitView={fitOnOpen.current} fitViewOptions={{ maxZoom: 1 }}
+      onViewportChange={({ zoom }) => onZoom(Math.round(zoom * 100))}
+      onPaneClick={(event) => {
+        if (tool?.kind === 'block' && !busy) {
+          onCancelTool()
+          onAddBlock(tool.type, flowPoint(event))
+          return
+        }
+      }}
     >
       <Background />
       <Controls showInteractive={false} />
