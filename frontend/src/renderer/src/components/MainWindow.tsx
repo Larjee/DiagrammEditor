@@ -65,6 +65,13 @@ export function MainWindow() {
     }
   }
 
+  function openDiagram() {
+    void change(async () => {
+      const path = await window.editor.chooseFileToOpen()
+      return path ? api.openDiagram(path) : null
+    }, true)
+  }
+
   const component = diagram?.blocks.find((block) => block.id === selected)
     ?? diagram?.connectors.find((connector) => connector.id === selected)
 
@@ -81,6 +88,7 @@ export function MainWindow() {
         <button type="button" disabled={busy} onClick={() => { setError(null); setShowNew(true) }}>
           New
         </button>
+        <button type="button" disabled={busy} onClick={openDiagram}>Open</button>
         {diagram && <ComponentSetPicker current={diagram.componentSet} disabled={busy}
           onChange={(updated) => {
             setDiagram(updated)
