@@ -37,7 +37,11 @@ export function ComponentPalette({
         <ul>
           {diagram.connectorTypes.map((type) => (
             <li key={type}>
-              <span>{label(type)}</span>
+              <button type="button" disabled={busy}
+                aria-pressed={tool?.kind === 'connector' && tool.type === type}
+                onClick={() => onTool(tool?.kind === 'connector' && tool.type === type ? null : { kind: 'connector', type })}>
+                {label(type)}
+              </button>
             </li>
           ))}
         </ul>
