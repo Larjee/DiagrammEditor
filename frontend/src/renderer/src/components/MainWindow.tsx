@@ -40,14 +40,14 @@ export function MainWindow() {
     return () => { active = false }
   }, [])
 
-  async function change(operation: () => Promise<Diagram | null>, newDocument = false) {
+  async function change(operation: () => Promise<Diagram | null | undefined>, newDocument = false) {
     if (pending.current) return false
     pending.current = true
     setBusy(true)
     setError(null)
     try {
       const value = await operation()
-      if (!value) return false
+      if (value === undefined) return false
       setDiagram(value)
       if (newDocument) {
         setDocumentVersion((version) => version + 1)
@@ -69,7 +69,16 @@ export function MainWindow() {
   function openDiagram() {
     void change(async () => {
       const path = await window.editor.chooseFileToOpen()
-      return path ? api.openDiagram(path) : null
+      return path ? api.openDiagram(path) : undefined
+    }, true)
+  }
+
+  function deleteDiagram(filePath: string | null) {
+    void change(async () => {
+      const prompt = filePath ? `Delete this diagram and its file "${filePath}"?` : 'Delete this unsaved diagram?'
+      if (!await window.editor.confirm(prompt)) return
+      await api.deleteDiagram()
+      return null
     }, true)
   }
 
@@ -91,6 +100,9 @@ export function MainWindow() {
         </button>
         <button type="button" disabled={busy} onClick={openDiagram}>Open</button>
         {diagram && <SaveDiagram key={documentVersion} diagram={diagram} busy={busy} onChange={change} />}
+        {diagram && <button type="button" disabled={busy} onClick={() => deleteDiagram(diagram.filePath)}>
+          Delete diagram
+        </button>}
         {diagram && <ComponentSetPicker current={diagram.componentSet} disabled={busy}
           onChange={(updated) => {
             setDiagram(updated)

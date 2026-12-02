@@ -5,7 +5,7 @@ import type { Diagram } from '../api/types'
 interface Props {
   diagram: Diagram
   busy: boolean
-  onChange: (operation: () => Promise<Diagram | null>) => Promise<boolean>
+  onChange: (operation: () => Promise<Diagram | undefined>) => Promise<boolean>
 }
 
 export function SaveDiagram({ diagram, busy, onChange }: Props) {
@@ -15,7 +15,7 @@ export function SaveDiagram({ diagram, busy, onChange }: Props) {
     void onChange(async () => {
       setLastSaved(null)
       const path = diagram.filePath ? null : await window.editor.chooseFileToSave()
-      if (!diagram.filePath && !path) return null
+      if (!diagram.filePath && !path) return
 
       let saved: Diagram
       try {
@@ -23,7 +23,7 @@ export function SaveDiagram({ diagram, busy, onChange }: Props) {
       } catch (cause) {
         if (!path || !(cause instanceof ApiError) || cause.status !== 409 ||
             cause.message !== `File '${path}' already exists. Confirm to overwrite it`) throw cause
-        if (!await window.editor.confirm(cause.message)) return null
+        if (!await window.editor.confirm(cause.message)) return
         saved = await api.saveDiagram(path, true)
       }
       setLastSaved(saved)
