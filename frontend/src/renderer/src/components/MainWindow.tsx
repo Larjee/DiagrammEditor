@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Diagram } from '../api/types'
 import { ComponentPalette } from './ComponentPalette'
+import { ComponentSetPicker } from './ComponentSetPicker'
 import { DiagramCanvas } from './DiagramCanvas'
 import { StylePanel } from './StylePanel'
 import { NewDiagramDialog } from './NewDiagramDialog'
@@ -79,6 +80,12 @@ export function MainWindow() {
         <button type="button" disabled={busy} onClick={() => { setError(null); setShowNew(true) }}>
           New
         </button>
+        {diagram && <ComponentSetPicker current={diagram.componentSet} disabled={busy}
+          onChange={(updated) => {
+            setDiagram(updated)
+            setTool(null)
+          }}
+        />}
       </header>
       {error && <div className="error" role="alert">
         <span>{error}</span>
