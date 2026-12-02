@@ -14,6 +14,9 @@ export function MainWindow() {
   const [documentVersion, setDocumentVersion] = useState(0)
   const [showNew, setShowNew] = useState(false)
   const [tool, setTool] = useState<{ kind: 'block' | 'connector'; type: string } | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [keepProportions, setKeepProportions] = useState(false)
+  const [previewSize, setPreviewSize] = useState<{ width: number; height: number } | null>(null)
   const [zoom, setZoom] = useState(100)
 
   useEffect(() => {
@@ -45,6 +48,8 @@ export function MainWindow() {
       setDiagram(value)
       if (newDocument) {
         setDocumentVersion((version) => version + 1)
+        setSelected(null)
+        setPreviewSize(null)
         setTool(null)
         setZoom(100)
       }
@@ -57,6 +62,9 @@ export function MainWindow() {
       setBusy(false)
     }
   }
+
+  const component = diagram?.blocks.find((block) => block.id === selected)
+    ?? diagram?.connectors.find((connector) => connector.id === selected)
 
   function edit(operation: () => Promise<unknown>) {
     return change(async () => {
@@ -76,17 +84,31 @@ export function MainWindow() {
         <span>{error}</span>
         <button type="button" aria-label="Dismiss error" onClick={() => setError(null)}>×</button>
       </div>}
-      <ComponentPalette diagram={diagram} tool={tool} onTool={setTool} busy={busy} />
+      <ComponentPalette diagram={diagram} tool={tool} busy={busy}
+        onTool={(value) => {
+          setSelected(null)
+          setTool(value)
+        }}
+      />
       <DiagramCanvas diagram={diagram}
         key={documentVersion}
         busy={busy}
         onZoom={setZoom}
         tool={tool}
         onCancelTool={() => setTool(null)}
+        selected={selected}
+        onSelect={setSelected}
+        keepProportions={keepProportions}
+        onPreviewSize={setPreviewSize}
+        onResize={(id, width, height) => { void edit(() => api.resize(id, width, height)) }}
         onAddBlock={(type, point) => { void edit(() => api.addBlock(type, point.x, point.y)) }}
         onConnect={(type, source, target) => { void edit(() => api.addConnector(type, source, target)) }}
       />
       <StylePanel
+        component={component}
+        previewSize={previewSize}
+        keepProportions={keepProportions}
+        onKeepProportions={setKeepProportions}
       />
       <footer className="status-bar">
         {diagram ? <>
