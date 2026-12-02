@@ -1,19 +1,22 @@
 import {
-  Background, ConnectionMode, Controls, MarkerType, ReactFlow, ReactFlowProvider,
-  useReactFlow,
+  Background, ConnectionMode, Controls, MarkerType, ReactFlow, ReactFlowProvider, useReactFlow,
 } from '@xyflow/react'
 import {
   useRef,
   useEffect,
+  useState,
+  type PointerEvent,
 } from 'react'
 import type {
   Diagram,
   Point,
+  PortRef,
 } from '../api/types'
-import {
-  DiagramBlock, handleId, type BlockNode,
-} from './DiagramBlock'
+import { DiagramBlock, type BlockNode } from './DiagramBlock'
+import { DEFAULT_PORTS, handleId, portKey } from '../../../shared/ports'
+import { useConnectorRoutes } from './useConnectorRoutes'
 import { DiagramConnector, type ConnectorEdge } from './DiagramConnector'
+import { usePointerDrag } from './usePointerDrag'
 
 const nodeTypes = { block: DiagramBlock }
 const edgeTypes = { connector: DiagramConnector }
@@ -25,6 +28,7 @@ interface Props {
   tool: { kind: 'block' | 'connector'; type: string } | null
   onCancelTool: () => void
   onAddBlock: (type: string, point: Point) => void
+  onConnect: (type: string, source: PortRef, target: PortRef) => void
 }
 
 export function DiagramCanvas(props: Props) {
@@ -40,10 +44,12 @@ function Canvas({
   busy,
   onZoom,
   tool, onCancelTool,
-  onAddBlock,
+  onAddBlock, onConnect,
 }: Props & { diagram: Diagram }) {
   const fitOnOpen = useRef(diagram.blocks.length > 0)
   const { screenToFlowPosition } = useReactFlow()
+  const beginDrag = usePointerDrag()
+  const [source, setSource] = useState<PortRef>()
 
   useEffect(() => {
     const cancel = (event: KeyboardEvent) => {
@@ -54,18 +60,44 @@ function Canvas({
     return () => window.removeEventListener('keydown', cancel)
   }, [tool, onCancelTool])
 
-
+  useEffect(() => { setSource(undefined) }, [tool])
 
   function flowPoint(event: { clientX: number; clientY: number }) {
     return screenToFlowPosition({ x: event.clientX, y: event.clientY })
   }
 
+  function choosePort(port: PortRef) {
+    if (!tool || tool.kind !== 'connector' || busy) return
+    if (!source) {
+      setSource(port)
+    } else if (portKey(source) !== portKey(port)) {
+      connect(source, port)
+    }
+  }
 
+  function connect(from: PortRef, to: PortRef) {
+    if (!tool || tool.kind !== 'connector' || busy || portKey(from) === portKey(to)) return
+    onCancelTool()
+    onConnect(tool.type, from, to)
+  }
 
+  function startPort(event: PointerEvent<HTMLDivElement>, port: PortRef) {
+    if (busy) return
+    beginDrag(event, () => {}, (_event, moved) => {
+      if (!moved) choosePort(port)
+    }, () => {})
+  }
 
-  const nodes: BlockNode[] = diagram.blocks.map((saved) => {
-    const block = saved
+  const connecting = tool?.kind === 'connector'
+
+  const nodes: BlockNode[] = diagram.blocks.map((block) => {
     const blockPorts = new Map(block.ports.map((port) => [handleId(port), port]))
+    if (connecting) {
+      for (const preset of DEFAULT_PORTS) {
+        const port = { blockId: block.id, ...preset }
+        if (!blockPorts.has(handleId(port))) blockPorts.set(handleId(port), port)
+      }
+    }
     return {
       id: block.id,
       type: 'block',
@@ -74,10 +106,15 @@ function Canvas({
       height: block.height,
       data: {
         block: { ...block, ports: [...blockPorts.values()] },
+        connecting,
+        onPortDown: startPort,
+        source,
+        onPortKey: choosePort,
       }
     }
   })
 
+  const routes = useConnectorRoutes(diagram.blocks, diagram.connectors)
   const edges: ConnectorEdge[] = diagram.connectors.map((connector) => ({
     id: connector.id,
     type: 'connector',
@@ -87,12 +124,8 @@ function Canvas({
     targetHandle: handleId(connector.target),
     markerEnd: { type: MarkerType.ArrowClosed, color: connector.style.borderColor },
     ariaLabel: connector.type,
-    data: {
-      connector
-    }
+    data: { connector, route: routes?.[connector.id] }
   }))
-
-
 
   return <main className="canvas"
     data-placing={tool?.kind === 'block'}
@@ -125,5 +158,10 @@ function Canvas({
       <Background />
       <Controls showInteractive={false} />
     </ReactFlow>
+    {connecting && <div className="canvas-hint" role="status">
+      {source ? 'Select target port · Esc to cancel' :
+        'Select source port · Esc to cancel'
+      }
+    </div>}
   </main>
 }

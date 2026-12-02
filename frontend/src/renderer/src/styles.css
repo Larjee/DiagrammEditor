@@ -282,3 +282,30 @@ h3 {
 .canvas[data-placing="true"] :is(.react-flow__pane, .react-flow__node) {
   cursor: crosshair;
 }
+
+.diagram-port[data-active="true"] {
+  width: 13px;
+  height: 13px;
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.diagram-port[data-source="true"], .diagram-port[data-active="true"]:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.canvas-hint {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
