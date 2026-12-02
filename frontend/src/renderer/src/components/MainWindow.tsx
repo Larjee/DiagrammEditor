@@ -4,6 +4,7 @@ import type { Diagram } from '../api/types'
 import { ComponentPalette } from './ComponentPalette'
 import { DiagramCanvas } from './DiagramCanvas'
 import { StylePanel } from './StylePanel'
+import { SaveDiagram } from './SaveDiagram'
 
 export function MainWindow() {
   const [diagram, setDiagram] = useState<Diagram | null>(null)
@@ -27,6 +28,7 @@ export function MainWindow() {
             {diagram.mode === 'STRICT' ? 'strict mode' : 'free mode'}
           </span>
         )}
+        {diagram && <SaveDiagram filePath={diagram.filePath} onSave={setDiagram} onError={setError} />}
       </header>
       {error && <div className="error">{error}</div>}
       <ComponentPalette diagram={diagram} />
