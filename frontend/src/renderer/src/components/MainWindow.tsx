@@ -58,6 +58,13 @@ export function MainWindow() {
     }
   }
 
+  function edit(operation: () => Promise<unknown>) {
+    return change(async () => {
+      await operation()
+      return api.diagram()
+    })
+  }
+
   return (
     <div className="main-window">
       <header className="toolbar">
@@ -76,12 +83,8 @@ export function MainWindow() {
         onZoom={setZoom}
         tool={tool}
         onCancelTool={() => setTool(null)}
-        onAddBlock={(type, point) => {
-          void change(async () => {
-            await api.addBlock(type, point.x, point.y)
-            return api.diagram()
-          })
-        }}
+        onAddBlock={(type, point) => { void edit(() => api.addBlock(type, point.x, point.y)) }}
+        onConnect={(type, source, target) => { void edit(() => api.addConnector(type, source, target)) }}
       />
       <StylePanel
       />
