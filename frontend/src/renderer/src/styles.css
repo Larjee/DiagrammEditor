@@ -388,3 +388,13 @@ h3 {
   gap: 6px;
   margin-top: 6px;
 }
+
+.wire-preview {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}

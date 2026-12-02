@@ -1,5 +1,5 @@
 import {
-  Background, ConnectionMode, Controls, MarkerType, ReactFlow, ReactFlowProvider, useReactFlow,
+  Background, ConnectionMode, Controls, MarkerType, ReactFlow, ReactFlowProvider, useReactFlow, ViewportPortal,
 } from '@xyflow/react'
 import {
   useMemo,
@@ -15,7 +15,7 @@ import type {
   PortRef,
 } from '../api/types'
 import { DiagramBlock, type BlockNode, type ResizeDirection } from './DiagramBlock'
-import { DEFAULT_PORTS, handleId, portKey } from '../../../shared/ports'
+import { DEFAULT_PORTS, handleId, portAnchor, portKey } from '../../../shared/ports'
 import { useConnectorRoutes } from './useConnectorRoutes'
 import { DiagramConnector, type ConnectorEdge } from './DiagramConnector'
 import { usePointerDrag } from './usePointerDrag'
@@ -60,6 +60,7 @@ function Canvas({
   const beginDrag = usePointerDrag()
   const [blockPreview, setBlockPreview] = useState<Block>()
   const [source, setSource] = useState<PortRef>()
+  const [wire, setWire] = useState<{ source: PortRef; point: Point }>()
 
   useEffect(() => {
     const cancel = (event: KeyboardEvent) => {
@@ -125,12 +126,24 @@ function Canvas({
 
   function startPort(event: PointerEvent<HTMLDivElement>, port: PortRef) {
     if (busy) return
-    beginDrag(event, () => {}, (_event, moved) => {
-      if (!moved) choosePort(port)
-    }, () => {})
+    beginDrag(event, (next) => {
+      setWire({ source: port, point: flowPoint(next) })
+    }, (next, moved) => {
+      if (!moved) {
+        choosePort(port)
+        return
+      }
+      const element = document.elementFromPoint(next.clientX, next.clientY)
+        ?.closest<HTMLElement>('[data-editor-port]')
+      const target = ports.get(element?.dataset.editorPort ?? '')
+      if (target) connect(port, target)
+    }, () => {
+      setWire(undefined)
+    })
   }
 
   const connecting = tool?.kind === 'connector'
+  const ports = new Map<string, PortRef>()
 
   const blocks = useMemo(() => blockPreview
     ? diagram.blocks.map(block => block.id === blockPreview.id ? blockPreview : block)
@@ -143,6 +156,7 @@ function Canvas({
         const port = { blockId: block.id, ...preset }
         if (!blockPorts.has(handleId(port))) blockPorts.set(handleId(port), port)
       }
+      for (const port of blockPorts.values()) ports.set(portKey(port), port)
     }
     return {
       id: block.id,
@@ -175,6 +189,9 @@ function Canvas({
     ariaLabel: connector.type,
     data: { connector, route: routes?.[connector.id] }
   }))
+
+  const origin = wire && diagram.blocks.find((block) => block.id === wire.source.blockId)
+  const wireStart = origin && wire ? portAnchor(origin, wire.source) : undefined
 
   return <main className="canvas"
     data-placing={tool?.kind === 'block'}
@@ -209,10 +226,15 @@ function Canvas({
     >
       <Background />
       <Controls showInteractive={false} />
+      {wire && wireStart && <ViewportPortal>
+        <svg className="wire-preview" aria-hidden="true">
+          <line x1={wireStart.x} y1={wireStart.y} x2={wire.point.x} y2={wire.point.y} />
+        </svg>
+      </ViewportPortal>}
     </ReactFlow>
     {connecting && <div className="canvas-hint" role="status">
       {source ? 'Select target port · Esc to cancel' :
-        'Select source port · Esc to cancel'
+        'Select a source port or drag between ports · Esc to cancel'
       }
     </div>}
   </main>
