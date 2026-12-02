@@ -31,7 +31,7 @@ export function NewDiagramDialog({ busy, error, onClose, onCreate }: Props) {
     return () => { active = false }
   }, [])
 
-  return <dialog className="new-diagram" ref={dialog} aria-labelledby="new-title"
+  return <dialog className="editor-dialog" ref={dialog} aria-labelledby="new-title"
     onCancel={(event) => { event.preventDefault(); if (!busy) onClose() }}>
     <form onSubmit={(event) => {
       event.preventDefault()

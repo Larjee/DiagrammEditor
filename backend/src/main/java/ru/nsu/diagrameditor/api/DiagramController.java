@@ -3,6 +3,7 @@ package ru.nsu.diagrameditor.api;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,7 +17,9 @@ import ru.nsu.diagrameditor.model.Diagram;
 import ru.nsu.diagrameditor.model.EditMode;
 import ru.nsu.diagrameditor.model.Schema;
 import ru.nsu.diagrameditor.repository.ResourceRepository;
+import ru.nsu.diagrameditor.repository.SchemaFile;
 import ru.nsu.diagrameditor.service.DiagramEditor;
+import ru.nsu.diagrameditor.service.ResourceNotFoundException;
 
 import java.util.List;
 
@@ -40,6 +43,12 @@ public class DiagramController {
     @GetMapping("/schemas")
     public List<String> getSchemas() {
         return resources.getSchemas().stream().map(Schema::getName).toList();
+    }
+
+    @GetMapping("/schemas/{name}")
+    public SchemaFile getSchemaRules(@PathVariable String name) {
+        return resources.loadSchemaRules(name)
+                .orElseThrow(() -> new ResourceNotFoundException("Schema '" + name + "' is invalid or unavailable"));
     }
 
     @GetMapping("/diagram")
@@ -77,7 +86,7 @@ public class DiagramController {
 
     @PutMapping("/diagram/schema")
     public DiagramResponse selectSchema(@RequestBody SelectSchemaRequest request) {
-        return DiagramResponse.from(editor.setSchema(request.schema()));
+        return DiagramResponse.from(editor.setSchema(request.schema(), request.validateExisting()));
     }
 
     public record CreateDiagramRequest(String componentSet, String schema) {
@@ -92,7 +101,7 @@ public class DiagramController {
     public record SelectComponentSetRequest(String componentSet) {
     }
 
-    public record SelectSchemaRequest(String schema) {
+    public record SelectSchemaRequest(String schema, boolean validateExisting) {
     }
 
     public record DiagramResponse(

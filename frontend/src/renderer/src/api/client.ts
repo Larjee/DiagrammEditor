@@ -1,4 +1,4 @@
-import type { Block, Connector, Diagram, Point, PortRef, Style } from './types'
+import type { Block, Connector, Diagram, Point, PortRef, SchemaRules, Style } from './types'
 
 export class ApiError extends Error {
   constructor(
@@ -31,6 +31,7 @@ const connector = (id: string) => `/diagram/connectors/${encodeURIComponent(id)}
 export const api = {
   componentSets: () => request<string[]>('GET', '/component-sets'),
   schemas: () => request<string[]>('GET', '/schemas'),
+  schemaRules: (name: string) => request<SchemaRules>('GET', `/schemas/${encodeURIComponent(name)}`),
   diagram: () => request<Diagram>('GET', '/diagram'),
   createDiagram: (componentSet: string, schema: string | null) =>
     request<Diagram>('POST', '/diagram', { componentSet, schema }),
@@ -48,7 +49,8 @@ export const api = {
     request<Connector>('PUT', `${connector(connectorId)}/points/${index}`, point),
   selectComponentSet: (componentSet: string) =>
     request<Diagram>('PUT', '/diagram/component-set', { componentSet }),
-  selectSchema: (schema: string | null) => request<Diagram>('PUT', '/diagram/schema', { schema }),
+  selectSchema: (schema: string | null, validateExisting: boolean) =>
+    request<Diagram>('PUT', '/diagram/schema', { schema, validateExisting }),
   openDiagram: (path: string) => request<Diagram>('POST', '/diagram/open', { path }),
   saveDiagram: (path: string | null, overwrite = false) =>
     request<Diagram>('POST', '/diagram/save', { path, overwrite }),

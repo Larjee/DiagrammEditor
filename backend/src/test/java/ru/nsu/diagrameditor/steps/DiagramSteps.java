@@ -239,7 +239,25 @@ public class DiagramSteps {
 
     @Когда("пользователь выбирает схему {string}")
     public void userSelectsSchema(String schema) throws Exception {
-        send(put("/api/diagram/schema"), new SelectSchemaRequest(schema));
+        send(put("/api/diagram/schema"), new SelectSchemaRequest(schema, false));
+    }
+
+    @Когда("пользователь выбирает схему {string} с проверкой диаграммы")
+    public void userSelectsSchemaWithValidation(String schema) throws Exception {
+        send(put("/api/diagram/schema"), new SelectSchemaRequest(schema, true));
+    }
+
+    @Когда("пользователь просматривает правила схемы {string}")
+    public void userViewsSchemaRules(String schema) throws Exception {
+        response = mvc.perform(get("/api/schemas/{name}", schema)).andReturn().getResponse();
+    }
+
+    @Тогда("правила разрешают блок {string} с пределом портов {int}")
+    public void schemaRulesAllowBlock(String type, int maxPorts) throws Exception {
+        assertEquals(200, response.getStatus());
+        List<String> types = JsonPath.read(body(response), "$.allowedBlockTypes");
+        assertTrue(types.contains(type));
+        assertEquals(Integer.valueOf(maxPorts), JsonPath.<Integer>read(body(response), "$.maxPorts." + type));
     }
 
     @Когда("пользователь отключает схему")

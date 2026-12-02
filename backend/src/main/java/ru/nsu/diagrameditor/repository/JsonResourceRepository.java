@@ -52,6 +52,14 @@ public class JsonResourceRepository implements ResourceRepository {
         return read(schemas, name, SchemaFile.class, (file, n) -> file.toSchema(n));
     }
 
+    @Override
+    public Optional<SchemaFile> loadSchemaRules(String name) {
+        return read(schemas, name, SchemaFile.class, (file, n) -> {
+            file.toSchema(n);
+            return file;
+        });
+    }
+
     private <F, T> Optional<T> read(Path folder, String name, Class<F> type, BiFunction<F, String, T> convert) {
         if (name == null) {
             return Optional.empty();
