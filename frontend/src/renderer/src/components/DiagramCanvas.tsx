@@ -2,6 +2,7 @@ import {
   Background, ConnectionMode, Controls, MarkerType, ReactFlow, ReactFlowProvider, useReactFlow,
 } from '@xyflow/react'
 import {
+  useMemo,
   useRef,
   useEffect,
   useState,
@@ -9,10 +10,11 @@ import {
 } from 'react'
 import type {
   Diagram,
+  Block,
   Point,
   PortRef,
 } from '../api/types'
-import { DiagramBlock, type BlockNode } from './DiagramBlock'
+import { DiagramBlock, type BlockNode, type ResizeDirection } from './DiagramBlock'
 import { DEFAULT_PORTS, handleId, portKey } from '../../../shared/ports'
 import { useConnectorRoutes } from './useConnectorRoutes'
 import { DiagramConnector, type ConnectorEdge } from './DiagramConnector'
@@ -26,6 +28,11 @@ interface Props {
   busy: boolean
   onZoom: (percent: number) => void
   tool: { kind: 'block' | 'connector'; type: string } | null
+  selected: string | null
+  onSelect: (id: string | null) => void
+  keepProportions: boolean
+  onPreviewSize: (size: { width: number; height: number } | null) => void
+  onResize: (id: string, width: number, height: number) => void
   onCancelTool: () => void
   onAddBlock: (type: string, point: Point) => void
   onConnect: (type: string, source: PortRef, target: PortRef) => void
@@ -45,10 +52,13 @@ function Canvas({
   onZoom,
   tool, onCancelTool,
   onAddBlock, onConnect,
+  selected, onSelect,
+  keepProportions, onPreviewSize, onResize,
 }: Props & { diagram: Diagram }) {
   const fitOnOpen = useRef(diagram.blocks.length > 0)
   const { screenToFlowPosition } = useReactFlow()
   const beginDrag = usePointerDrag()
+  const [blockPreview, setBlockPreview] = useState<Block>()
   const [source, setSource] = useState<PortRef>()
 
   useEffect(() => {
@@ -64,6 +74,38 @@ function Canvas({
 
   function flowPoint(event: { clientX: number; clientY: number }) {
     return screenToFlowPosition({ x: event.clientX, y: event.clientY })
+  }
+
+  function startResize(event: PointerEvent<HTMLButtonElement>, block: Block, direction: ResizeDirection) {
+    if (busy) return
+    const start = flowPoint(event)
+    const size = (next: globalThis.PointerEvent) => {
+      const point = flowPoint(next)
+      let width = direction === 'south' ? block.width : Math.max(1, Math.round(block.width + point.x - start.x))
+      let height = direction === 'east' ? block.height : Math.max(1, Math.round(block.height + point.y - start.y))
+      if (keepProportions || next.shiftKey) {
+        const horizontal = width / block.width
+        const vertical = height / block.height
+        const factor = direction === 'east' || Math.abs(horizontal - 1) >= Math.abs(vertical - 1)
+          ? horizontal
+          : vertical
+        width = Math.max(1, Math.round(block.width * factor))
+        height = Math.max(1, Math.round(block.height * factor))
+      }
+      return { width, height }
+    }
+    beginDrag(event, (next) => {
+      const dimensions = size(next)
+      setBlockPreview({ ...block, ...dimensions })
+      onPreviewSize(dimensions)
+    }, (next, moved) => {
+      if (!moved) return
+      const { width, height } = size(next)
+      if (width !== block.width || height !== block.height) onResize(block.id, width, height)
+    }, () => {
+      setBlockPreview(undefined)
+      onPreviewSize(null)
+    })
   }
 
   function choosePort(port: PortRef) {
@@ -90,7 +132,11 @@ function Canvas({
 
   const connecting = tool?.kind === 'connector'
 
-  const nodes: BlockNode[] = diagram.blocks.map((block) => {
+  const blocks = useMemo(() => blockPreview
+    ? diagram.blocks.map(block => block.id === blockPreview.id ? blockPreview : block)
+    : diagram.blocks, [diagram.blocks, blockPreview])
+
+  const nodes: BlockNode[] = blocks.map((block) => {
     const blockPorts = new Map(block.ports.map((port) => [handleId(port), port]))
     if (connecting) {
       for (const preset of DEFAULT_PORTS) {
@@ -104,8 +150,10 @@ function Canvas({
       position: { x: block.x, y: block.y },
       width: block.width,
       height: block.height,
+      selected: selected === block.id,
       data: {
         block: { ...block, ports: [...blockPorts.values()] },
+        resize: selected === block.id && !busy && !tool ? (event, direction) => startResize(event, block, direction) : undefined,
         connecting,
         onPortDown: startPort,
         source,
@@ -114,7 +162,7 @@ function Canvas({
     }
   })
 
-  const routes = useConnectorRoutes(diagram.blocks, diagram.connectors)
+  const routes = useConnectorRoutes(blocks, diagram.connectors)
   const edges: ConnectorEdge[] = diagram.connectors.map((connector) => ({
     id: connector.id,
     type: 'connector',
@@ -123,6 +171,7 @@ function Canvas({
     sourceHandle: handleId(connector.source),
     targetHandle: handleId(connector.target),
     markerEnd: { type: MarkerType.ArrowClosed, color: connector.style.borderColor },
+    selected: selected === connector.id,
     ariaLabel: connector.type,
     data: { connector, route: routes?.[connector.id] }
   }))
@@ -147,12 +196,15 @@ function Canvas({
       nodesDraggable={false} nodesConnectable={false} connectionMode={ConnectionMode.Loose}
       deleteKeyCode={null} fitView={fitOnOpen.current} fitViewOptions={{ maxZoom: 1 }}
       onViewportChange={({ zoom }) => onZoom(Math.round(zoom * 100))}
+      onNodeClick={(_event, node) => { if (!tool) onSelect(node.id) }}
+      onEdgeClick={(_event, edge) => { if (!tool) onSelect(edge.id) }}
       onPaneClick={(event) => {
         if (tool?.kind === 'block' && !busy) {
           onCancelTool()
           onAddBlock(tool.type, flowPoint(event))
           return
         }
+        onSelect(null)
       }}
     >
       <Background />
