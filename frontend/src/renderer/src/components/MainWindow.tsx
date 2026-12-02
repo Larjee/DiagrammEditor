@@ -101,6 +101,8 @@ export function MainWindow() {
         keepProportions={keepProportions}
         onPreviewSize={setPreviewSize}
         onResize={(id, width, height) => { void edit(() => api.resize(id, width, height)) }}
+        onAddPoint={(id, point) => { void edit(() => api.addInflectionPoint(id, point)) }}
+        onMovePoint={(id, index, point) => { void edit(() => api.moveInflectionPoint(id, index, point)) }}
         onAddBlock={(type, point) => { void edit(() => api.addBlock(type, point.x, point.y)) }}
         onConnect={(type, source, target) => { void edit(() => api.addConnector(type, source, target)) }}
       />
