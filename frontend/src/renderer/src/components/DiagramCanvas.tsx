@@ -70,7 +70,7 @@ function Canvas({
 
   useEffect(() => {
     const cancel = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return
       setPathMenu(undefined)
       if (tool) onCancelTool()
     }
