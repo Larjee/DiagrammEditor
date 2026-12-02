@@ -7,6 +7,7 @@ import { DiagramCanvas } from './DiagramCanvas'
 import { SchemaSelector } from './SchemaSelector'
 import { StylePanel } from './StylePanel'
 import { NewDiagramDialog } from './NewDiagramDialog'
+import { SaveDiagram } from './SaveDiagram'
 
 export function MainWindow() {
   const [diagram, setDiagram] = useState<Diagram | null>(null)
@@ -89,6 +90,7 @@ export function MainWindow() {
           New
         </button>
         <button type="button" disabled={busy} onClick={openDiagram}>Open</button>
+        {diagram && <SaveDiagram key={documentVersion} diagram={diagram} busy={busy} onChange={change} />}
         {diagram && <ComponentSetPicker current={diagram.componentSet} disabled={busy}
           onChange={(updated) => {
             setDiagram(updated)
