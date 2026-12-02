@@ -105,6 +105,8 @@ export function MainWindow() {
         onConnect={(type, source, target) => { void edit(() => api.addConnector(type, source, target)) }}
       />
       <StylePanel
+        busy={busy}
+        onApply={(id, style) => edit(() => api.changeStyle(id, style))}
         component={component}
         previewSize={previewSize}
         keepProportions={keepProportions}
