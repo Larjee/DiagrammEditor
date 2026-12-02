@@ -42,6 +42,15 @@ export interface Connector {
   style: Style
 }
 
+export interface SchemaRules {
+  allowedBlockTypes: string[]
+  allowedConnectorTypes: string[]
+  maxPorts: Record<string, number> | null
+  connectionRules: { connectorType: string; sourceBlockType: string; targetBlockType: string }[] | null
+  sizeLimits: Record<string, { width: number; height: number }> | null
+  allowedStyles: Record<string, Style[]> | null
+}
+
 export interface Diagram {
   name: string | null
   filePath: string | null

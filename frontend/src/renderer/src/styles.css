@@ -232,7 +232,7 @@ h3 {
   border-left: 1px solid var(--line);
 }
 
-.new-diagram {
+.editor-dialog {
   width: min(500px, calc(100vw - 36px));
   padding: 0;
   border: 1px solid #919ba9;
@@ -241,23 +241,23 @@ h3 {
   box-shadow: 0 18px 60px #20252d35;
 }
 
-.new-diagram::backdrop {
+.editor-dialog::backdrop {
   background: #20252d3b;
 }
 
-.new-diagram header, .new-diagram footer {
+.editor-dialog header, .editor-dialog footer {
   display: flex;
   align-items: center;
   padding: 10px 18px;
   background: var(--panel);
 }
 
-.new-diagram header {
+.editor-dialog header {
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
 }
 
-.new-diagram footer {
+.editor-dialog footer {
   justify-content: end;
   gap: 8px;
   border-top: 1px solid var(--line);
@@ -277,6 +277,52 @@ h3 {
 
 .mode-field > div {
   display: grid;
+  gap: 6px;
+}
+
+.schema-dialog {
+  width: min(660px, calc(100vw - 36px));
+}
+
+.schema-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 16px;
+  padding: 18px;
+}
+
+.schema-fields select {
+  padding: 0;
+}
+
+.schema-fields option {
+  padding: 6px 10px;
+}
+
+.schema-rules {
+  height: 240px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+}
+
+.schema-rules p, .schema-rules ul, .schema-rules details {
+  margin: 8px 0 0;
+}
+
+.schema-rules ul {
+  padding-left: 18px;
+}
+
+.schema-validation, .schema-fields .form-error {
+  grid-column: 1 / -1;
+}
+
+.schema-validation {
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
 

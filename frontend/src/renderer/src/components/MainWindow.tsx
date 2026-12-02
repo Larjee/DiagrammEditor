@@ -16,6 +16,7 @@ export function MainWindow() {
   const pending = useRef(true)
   const [documentVersion, setDocumentVersion] = useState(0)
   const [showNew, setShowNew] = useState(false)
+  const [showSchemas, setShowSchemas] = useState(false)
   const [tool, setTool] = useState<{ kind: 'block' | 'connector'; type: string } | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [keepProportions, setKeepProportions] = useState(false)
@@ -109,14 +110,11 @@ export function MainWindow() {
             setTool(null)
           }}
         />}
-        {diagram && <SchemaSelector
-          schema={diagram.schema}
-          disabled={busy}
-          onError={(cause) => setError(message(cause))}
-          onSelect={(schema) => { void change(() => api.selectSchema(schema)) }}
-        />}
+        {diagram && <button type="button" disabled={busy} onClick={() => { setError(null); setShowSchemas(true) }}>
+          Select schema
+        </button>}
       </header>
-      {error && <div className="error" role="alert">
+      {error && !showSchemas && <div className="error" role="alert">
         <span>{error}</span>
         <button type="button" aria-label="Dismiss error" onClick={() => setError(null)}>×</button>
       </div>}
@@ -163,6 +161,11 @@ export function MainWindow() {
           <span>Zoom {zoom}%</span>
         </> : <span>{busy ? 'Loading…' : 'No diagram is open'}</span>}
       </footer>
+      {showSchemas && diagram && <SchemaSelector
+        current={diagram.schema} busy={busy} error={error}
+        onClose={() => { setShowSchemas(false); setError(null) }}
+        onSelect={(schema, validateExisting) => change(() => api.selectSchema(schema, validateExisting))}
+      />}
       {showNew && <NewDiagramDialog
         busy={busy}
         error={error}

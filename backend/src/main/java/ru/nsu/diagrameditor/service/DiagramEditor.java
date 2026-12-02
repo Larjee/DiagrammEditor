@@ -86,9 +86,13 @@ public class DiagramEditor {
         return diagram;
     }
 
-    public Diagram setSchema(String schemaName) {
+    public Diagram setSchema(String schemaName, boolean validateExisting) {
         Diagram diagram = getDiagram();
-        diagram.setSchema(schemaName == null ? null : loadSchema(schemaName));
+        Schema schema = schemaName == null ? null : loadSchema(schemaName);
+        if (validateExisting && schema != null) {
+            validator.validateExisting(diagram, schema);
+        }
+        diagram.setSchema(schema);
         return diagram;
     }
 

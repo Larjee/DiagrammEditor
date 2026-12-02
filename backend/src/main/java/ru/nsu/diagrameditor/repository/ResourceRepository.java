@@ -15,4 +15,6 @@ public interface ResourceRepository {
     Optional<ComponentSet> loadComponentSet(String name);
 
     Optional<Schema> loadSchema(String name);
+
+    Optional<SchemaFile> loadSchemaRules(String name);
 }
