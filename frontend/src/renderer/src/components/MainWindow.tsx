@@ -13,6 +13,8 @@ export function MainWindow() {
   const pending = useRef(true)
   const [documentVersion, setDocumentVersion] = useState(0)
   const [showNew, setShowNew] = useState(false)
+  const [tool, setTool] = useState<{ kind: 'block' | 'connector'; type: string } | null>(null)
+  const [zoom, setZoom] = useState(100)
 
   useEffect(() => {
     let active = true
@@ -43,6 +45,8 @@ export function MainWindow() {
       setDiagram(value)
       if (newDocument) {
         setDocumentVersion((version) => version + 1)
+        setTool(null)
+        setZoom(100)
       }
       return true
     } catch (cause) {
@@ -65,10 +69,19 @@ export function MainWindow() {
         <span>{error}</span>
         <button type="button" aria-label="Dismiss error" onClick={() => setError(null)}>×</button>
       </div>}
-      <ComponentPalette diagram={diagram}
-      />
+      <ComponentPalette diagram={diagram} tool={tool} onTool={setTool} busy={busy} />
       <DiagramCanvas diagram={diagram}
         key={documentVersion}
+        busy={busy}
+        onZoom={setZoom}
+        tool={tool}
+        onCancelTool={() => setTool(null)}
+        onAddBlock={(type, point) => {
+          void change(async () => {
+            await api.addBlock(type, point.x, point.y)
+            return api.diagram()
+          })
+        }}
       />
       <StylePanel
       />
@@ -80,6 +93,7 @@ export function MainWindow() {
           <span title={diagram.filePath ?? undefined}>
             {diagram.name ?? diagram.filePath?.split(/[\\/]/).pop() ?? 'Untitled diagram'}
           </span>
+          <span>Zoom {zoom}%</span>
         </> : <span>{busy ? 'Loading…' : 'No diagram is open'}</span>}
       </footer>
       {showNew && <NewDiagramDialog

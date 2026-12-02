@@ -274,3 +274,11 @@ h3 {
 .form-error {
   color: #8c2420;
 }
+
+.palette button[draggable="true"] {
+  cursor: grab;
+}
+
+.canvas[data-placing="true"] :is(.react-flow__pane, .react-flow__node) {
+  cursor: crosshair;
+}
