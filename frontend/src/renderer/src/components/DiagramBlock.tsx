@@ -6,6 +6,7 @@ import { label } from './ComponentPalette'
 
 export type BlockNode = Node<{
   block: Block
+  move?: (event: PointerEvent<HTMLDivElement>) => void
   resize?: (event: PointerEvent<HTMLButtonElement>, direction: ResizeDirection) => void
   connecting: boolean
   source?: PortRef
@@ -37,8 +38,7 @@ export function DiagramBlock({ data }: NodeProps<BlockNode>) {
     border: `${style.borderWidth}px ${style.lineType.toLowerCase()} ${style.borderColor}`,
     fontFamily: LOGICAL_FONTS[style.font] ?? style.font,
     fontSize: style.fontSize
-  }}
-  >
+  }} data-movable={Boolean(data.move)} onPointerDown={data.move}>
     <div className="block-heading" style={{ borderColor: style.borderColor }}>{label(block.type)}</div>
     {block.ports.map((port) => {
       const position = POSITIONS[portSide(port)]

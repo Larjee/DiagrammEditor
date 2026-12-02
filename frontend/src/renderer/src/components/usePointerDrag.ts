@@ -34,16 +34,12 @@ export function usePointerDrag() {
       window.removeEventListener('pointerup', finish, true)
       window.removeEventListener('pointercancel', interrupt, true)
       window.removeEventListener('blur', clear)
+      element.removeEventListener('lostpointercapture', interrupt)
       if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId)
       if (!canceled) reset()
     }
     const move = (next: PointerEvent) => {
-      if (next.pointerId !== pointerId) return
-      if (next.buttons === 0) {
-        clear()
-        return
-      }
-      if (canceled) return
+      if (next.pointerId !== pointerId || next.buttons === 0 || canceled) return
       moved ||= hasMoved(next)
       if (moved) preview(next)
     }
@@ -66,6 +62,7 @@ export function usePointerDrag() {
       dispose: clear
     }
     element.setPointerCapture(pointerId)
+    element.addEventListener('lostpointercapture', interrupt)
     window.addEventListener('pointermove', move, true)
     window.addEventListener('pointerup', finish, true)
     window.addEventListener('pointercancel', interrupt, true)

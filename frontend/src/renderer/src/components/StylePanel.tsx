@@ -4,6 +4,7 @@ import { label } from './ComponentPalette'
 
 interface Props {
   component?: Block | Connector
+  schema?: string | null
   busy: boolean
   onApply: (id: string, style: Style) => Promise<boolean>
   previewSize: { width: number; height: number } | null
@@ -12,7 +13,7 @@ interface Props {
 }
 
 export function StylePanel({
-  component, busy, onApply,
+  component, schema, busy, onApply,
   previewSize, keepProportions, onKeepProportions,
 }: Props) {
   return <aside className="style-panel">
@@ -31,6 +32,10 @@ export function StylePanel({
     </label>}
     {component && 'points' in component && <p className="muted">Right-click the connector to add a point.</p>}
     {component && <StyleForm key={component.id} component={component} busy={busy} onApply={onApply} />}
+    {schema !== undefined && <section className="schema-check">
+      <h3>Schema check</h3>
+      <p>{schema ? `Strict · ${schema}` : 'Free'}</p>
+    </section>}
   </aside>
 }
 

@@ -4,6 +4,7 @@ import type { Diagram } from '../api/types'
 import { ComponentPalette } from './ComponentPalette'
 import { ComponentSetPicker } from './ComponentSetPicker'
 import { DiagramCanvas } from './DiagramCanvas'
+import { SchemaSelector } from './SchemaSelector'
 import { StylePanel } from './StylePanel'
 import { NewDiagramDialog } from './NewDiagramDialog'
 
@@ -86,6 +87,12 @@ export function MainWindow() {
             setTool(null)
           }}
         />}
+        {diagram && <SchemaSelector
+          schema={diagram.schema}
+          disabled={busy}
+          onError={(cause) => setError(message(cause))}
+          onSelect={(schema) => { void change(() => api.selectSchema(schema)) }}
+        />}
       </header>
       {error && <div className="error" role="alert">
         <span>{error}</span>
@@ -107,6 +114,7 @@ export function MainWindow() {
         onSelect={setSelected}
         keepProportions={keepProportions}
         onPreviewSize={setPreviewSize}
+        onMove={(id, point) => { void edit(() => api.move(id, point.x, point.y)) }}
         onResize={(id, width, height) => { void edit(() => api.resize(id, width, height)) }}
         onAddPoint={(id, point) => { void edit(() => api.addInflectionPoint(id, point)) }}
         onMovePoint={(id, index, point) => { void edit(() => api.moveInflectionPoint(id, index, point)) }}
@@ -117,6 +125,7 @@ export function MainWindow() {
         busy={busy}
         onApply={(id, style) => edit(() => api.changeStyle(id, style))}
         component={component}
+        schema={diagram?.schema}
         previewSize={previewSize}
         keepProportions={keepProportions}
         onKeepProportions={setKeepProportions}
