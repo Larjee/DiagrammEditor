@@ -29,6 +29,7 @@ export function StylePanel({
         onChange={(event) => onKeepProportions(event.target.checked)} />
       Keep proportions
     </label>}
+    {component && 'points' in component && <p className="muted">Right-click the connector to add a point.</p>}
     {component && <StyleForm key={component.id} component={component} busy={busy} onApply={onApply} />}
   </aside>
 }

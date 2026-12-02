@@ -11,6 +11,7 @@ import {
 import type {
   Diagram,
   Block,
+  Connector,
   Point,
   PortRef,
 } from '../api/types'
@@ -33,6 +34,8 @@ interface Props {
   keepProportions: boolean
   onPreviewSize: (size: { width: number; height: number } | null) => void
   onResize: (id: string, width: number, height: number) => void
+  onAddPoint: (id: string, point: Point) => void
+  onMovePoint: (id: string, index: number, point: Point) => void
   onCancelTool: () => void
   onAddBlock: (type: string, point: Point) => void
   onConnect: (type: string, source: PortRef, target: PortRef) => void
@@ -52,12 +55,15 @@ function Canvas({
   onZoom,
   tool, onCancelTool,
   onAddBlock, onConnect,
+  onAddPoint, onMovePoint,
   selected, onSelect,
   keepProportions, onPreviewSize, onResize,
 }: Props & { diagram: Diagram }) {
   const fitOnOpen = useRef(diagram.blocks.length > 0)
   const { screenToFlowPosition } = useReactFlow()
   const beginDrag = usePointerDrag()
+  const [pointPreview, setPointPreview] = useState<{ id: string; index: number; point: Point }>()
+  const [pathMenu, setPathMenu] = useState<{ id: string; screen: Point; point: Point }>()
   const [blockPreview, setBlockPreview] = useState<Block>()
   const [source, setSource] = useState<PortRef>()
   const [wire, setWire] = useState<{ source: PortRef; point: Point }>()
@@ -65,13 +71,17 @@ function Canvas({
   useEffect(() => {
     const cancel = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
+      setPathMenu(undefined)
       if (tool) onCancelTool()
     }
     window.addEventListener('keydown', cancel)
     return () => window.removeEventListener('keydown', cancel)
   }, [tool, onCancelTool])
 
-  useEffect(() => { setSource(undefined) }, [tool])
+  useEffect(() => {
+    setSource(undefined)
+    setPathMenu(undefined)
+  }, [tool])
 
   function flowPoint(event: { clientX: number; clientY: number }) {
     return screenToFlowPosition({ x: event.clientX, y: event.clientY })
@@ -107,6 +117,19 @@ function Canvas({
       setBlockPreview(undefined)
       onPreviewSize(null)
     })
+  }
+
+  function startPoint(event: PointerEvent<HTMLButtonElement>, connector: Connector, index: number) {
+    if (busy) return
+    const start = flowPoint(event)
+    const original = connector.points[index]
+    const position = (next: globalThis.PointerEvent) => {
+      const point = flowPoint(next)
+      return { x: original.x + point.x - start.x, y: original.y + point.y - start.y }
+    }
+    beginDrag(event, (next) => setPointPreview({ id: connector.id, index, point: position(next) }),
+      (next, moved) => { if (moved) onMovePoint(connector.id, index, position(next)) },
+      () => setPointPreview(undefined))
   }
 
   function choosePort(port: PortRef) {
@@ -176,8 +199,14 @@ function Canvas({
     }
   })
 
-  const routes = useConnectorRoutes(blocks, diagram.connectors)
-  const edges: ConnectorEdge[] = diagram.connectors.map((connector) => ({
+  const connectors = useMemo(() => pointPreview
+    ? diagram.connectors.map(connector => connector.id === pointPreview.id ? {
+      ...connector,
+      points: connector.points.map((point, index) => index === pointPreview.index ? pointPreview.point : point)
+    } : connector)
+    : diagram.connectors, [diagram.connectors, pointPreview])
+  const routes = useConnectorRoutes(blocks, connectors)
+  const edges: ConnectorEdge[] = connectors.map((connector) => ({
     id: connector.id,
     type: 'connector',
     source: connector.source.blockId,
@@ -190,8 +219,15 @@ function Canvas({
     data: { connector, route: routes?.[connector.id] }
   }))
 
+  const selectedConnector = connectors.find(connector => connector.id === selected)
+
   const origin = wire && diagram.blocks.find((block) => block.id === wire.source.blockId)
   const wireStart = origin && wire ? portAnchor(origin, wire.source) : undefined
+
+  function selectComponent(id: string) {
+    setPathMenu(undefined)
+    if (!tool) onSelect(id)
+  }
 
   return <main className="canvas"
     data-placing={tool?.kind === 'block'}
@@ -213,9 +249,21 @@ function Canvas({
       nodesDraggable={false} nodesConnectable={false} connectionMode={ConnectionMode.Loose}
       deleteKeyCode={null} fitView={fitOnOpen.current} fitViewOptions={{ maxZoom: 1 }}
       onViewportChange={({ zoom }) => onZoom(Math.round(zoom * 100))}
-      onNodeClick={(_event, node) => { if (!tool) onSelect(node.id) }}
-      onEdgeClick={(_event, edge) => { if (!tool) onSelect(edge.id) }}
+      onNodeClick={(_event, node) => selectComponent(node.id)}
+      onEdgeClick={(_event, edge) => selectComponent(edge.id)}
+      onEdgeContextMenu={(event, edge) => {
+        event.preventDefault()
+        if (busy || tool) return
+        onSelect(edge.id)
+        const bounds = event.currentTarget.closest('.canvas')?.getBoundingClientRect()
+        if (bounds) setPathMenu({
+          id: edge.id,
+          screen: { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+          point: flowPoint(event)
+        })
+      }}
       onPaneClick={(event) => {
+        setPathMenu(undefined)
         if (tool?.kind === 'block' && !busy) {
           onCancelTool()
           onAddBlock(tool.type, flowPoint(event))
@@ -226,6 +274,14 @@ function Canvas({
     >
       <Background />
       <Controls showInteractive={false} />
+      {selectedConnector && <ViewportPortal>
+        {selectedConnector.points.map((point, index) => (
+          <button key={index} type="button" className="path-point nodrag nopan nokey"
+            aria-label={`Inflection point ${index + 1}`}
+            style={{ transform: `translate(${point.x}px, ${point.y}px) translate(-50%, -50%)` }}
+            onPointerDown={(event) => startPoint(event, selectedConnector, index)} />
+        ))}
+      </ViewportPortal>}
       {wire && wireStart && <ViewportPortal>
         <svg className="wire-preview" aria-hidden="true">
           <line x1={wireStart.x} y1={wireStart.y} x2={wire.point.x} y2={wire.point.y} />
@@ -236,6 +292,12 @@ function Canvas({
       {source ? 'Select target port · Esc to cancel' :
         'Select a source port or drag between ports · Esc to cancel'
       }
+    </div>}
+    {pathMenu && selected === pathMenu.id && !tool && <div className="path-menu" style={{ left: pathMenu.screen.x, top: pathMenu.screen.y }}>
+      <button type="button" disabled={busy} onClick={() => {
+        setPathMenu(undefined)
+        onAddPoint(pathMenu.id, pathMenu.point)
+      }}>Add point</button>
     </div>}
   </main>
 }
